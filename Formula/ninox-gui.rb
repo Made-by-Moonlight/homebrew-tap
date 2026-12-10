@@ -1,14 +1,14 @@
 class NinoxGui < Formula
   desc "Desktop interface for the Ninox coding-agent orchestrator"
   homepage "https://github.com/Made-by-Moonlight/ninox"
-  version "1.0.1"
+  version "1.1.1"
   revision 1
   license "MIT"
 
   on_macos do
     depends_on arch: :arm64
     url "https://github.com/Made-by-Moonlight/ninox/releases/download/v#{version}/ninox-#{version}-aarch64-apple-darwin.tar.gz"
-    sha256 "b3efb554cd40c3dff21a03f8814dfb16a4701e046932bcf510703fa6af4f39bf"
+    sha256 "a3d97042a6bfa870bff4f6f8ca47f462d6659318f205d3a26d22413c3b8568fd"
   end
 
   on_linux do
@@ -16,7 +16,7 @@ class NinoxGui < Formula
     depends_on "libxkbcommon"
     depends_on "wayland"
     url "https://github.com/Made-by-Moonlight/ninox/releases/download/v#{version}/ninox-#{version}-x86_64-unknown-linux-gnu.tar.gz"
-    sha256 "df23787aee376e51d3de874a43a87b7ff6eec822ef5b5c46ff97428227bd9430"
+    sha256 "26fd616217db6cbf4623a1c0036eeb5f6f3b1172d6a6347f61feec125c795001"
   end
 
   head do
@@ -28,7 +28,7 @@ class NinoxGui < Formula
   depends_on "tmux"
 
   resource "icon" do
-    url "https://raw.githubusercontent.com/Made-by-Moonlight/ninox/v1.0.1/crates/ninox-gui/assets/icon-1024.png"
+    url "https://raw.githubusercontent.com/Made-by-Moonlight/ninox/v1.1.1/crates/ninox-gui/assets/icon-1024.png"
     sha256 "882f0ccc5e37338ab23677ffddde01f61562eab4b307952b457e32331acf0fb8"
   end
 

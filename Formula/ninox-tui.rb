@@ -1,19 +1,19 @@
 class NinoxTui < Formula
   desc "Terminal interface for the Ninox coding-agent orchestrator"
   homepage "https://github.com/Made-by-Moonlight/ninox"
-  version "1.0.1"
+  version "1.1.1"
   license "MIT"
 
   on_macos do
     depends_on arch: :arm64
     url "https://github.com/Made-by-Moonlight/ninox/releases/download/v#{version}/ninox-#{version}-aarch64-apple-darwin.tar.gz"
-    sha256 "b3efb554cd40c3dff21a03f8814dfb16a4701e046932bcf510703fa6af4f39bf"
+    sha256 "a3d97042a6bfa870bff4f6f8ca47f462d6659318f205d3a26d22413c3b8568fd"
   end
 
   on_linux do
     depends_on arch: :x86_64
     url "https://github.com/Made-by-Moonlight/ninox/releases/download/v#{version}/ninox-#{version}-x86_64-unknown-linux-gnu.tar.gz"
-    sha256 "df23787aee376e51d3de874a43a87b7ff6eec822ef5b5c46ff97428227bd9430"
+    sha256 "26fd616217db6cbf4623a1c0036eeb5f6f3b1172d6a6347f61feec125c795001"
   end
 
   head do
