@@ -180,6 +180,7 @@ def harness_formula(harness):
 
 {PLATFORMS}
   allow_network_access! :build
+  preserve_rpath
 
   def install
     system "npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund", "--cache=#{{buildpath}}/.npm"
