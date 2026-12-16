@@ -4,7 +4,7 @@
 Usage: write-plumage.py VERSION SHA256SUMS [--url FOLDER] [--tap TAP]
 
 SHA256SUMS holds one line for each file of the release, as sha256sum writes it.
-Releases up to 0.2.0 have no top bar entry, so nothing is written for it then.
+Releases up to 0.2.0 have no top bar entry and no Linux app, so neither is written then.
 --url and --tap are for trying out a build that is not published.
 """
 import argparse
@@ -344,6 +344,61 @@ end
 '''
 
 
+APP_ID = "com.madebymoonlight.plumage"
+
+
+def desktop_formula():
+    folder = args.url.replace("#{version}", args.version)
+    file = f"plumage-desktop-{args.version}-x86_64-unknown-linux-gnu.tar.gz"
+    return f'''class PlumageDesktop < Formula
+  desc "Desktop board for the Plumage swarm orchestrator, for Linux"
+  homepage "{HOMEPAGE}"
+  url "{folder}/{file}"
+  sha256 "{sha(file)}"
+  license "MIT"
+
+  depends_on arch: :x86_64
+  depends_on :linux
+
+  def install
+    libexec.install "plumage-desktop", "data", "lib"
+    bin.install_symlink libexec/"plumage-desktop"
+    inreplace "share/applications/{APP_ID}.desktop" do |s|
+      s.gsub!(/^Exec=.*$/, "Exec=#{{opt_bin}}/plumage-desktop")
+      s.gsub!(/^Icon=.*$/, "Icon=#{{opt_share}}/icons/hicolor/256x256/apps/{APP_ID}.png")
+    end
+    share.install Dir["share/*"]
+  end
+
+  def caveats
+    <<~EOS
+      Most desktops do not search Homebrew for applications. Put Plumage in your
+      launcher with this command, once; upgrades keep it working:
+        install -d ~/.local/share/applications && ln -sf #{{opt_share}}/applications/{APP_ID}.desktop ~/.local/share/applications/
+      Delete that link when you uninstall this:
+        rm ~/.local/share/applications/{APP_ID}.desktop
+
+      It uses your system's own libraries: GTK 3, and glibc 2.35 or newer. If it does
+      not open, install GTK 3 (libgtk-3-0 or gtk3) with your system's package manager.
+
+      It shows the board of a server on this machine, at 127.0.0.1:7457, and says
+      so if it cannot reach one:
+        brew install {args.tap}/plumage-server
+        brew services start plumage-server
+    EOS
+  end
+
+  test do
+    assert_path_exists libexec/"data/icudtl.dat"
+    entry = (share/"applications/{APP_ID}.desktop").read
+    assert_path_exists entry[/^Exec=(.*)$/, 1]
+    assert_path_exists entry[/^Icon=(.*)$/, 1]
+    refute_match "not found", shell_output("ldd #{{libexec}}/plumage-desktop")
+  end
+end
+'''
+
+
 CASK = f'''cask "plumage-app" do
   version "{args.version}"
   sha256 "{sha("Plumage.app.zip")}"
@@ -378,8 +433,9 @@ end
 (ROOT / "Casks/plumage-app.rb").write_text(CASK)
 for harness in HARNESSES:
     (ROOT / f"Formula/{harness.package}.rb").write_text(harness_formula(harness))
-tray = ROOT / "Formula/plumage-tray.rb"
-if any(file.startswith("plumage-tray-") for file in sums):
-    tray.write_text(tray_formula())
-else:
-    tray.unlink(missing_ok=True)
+for package, formula in (("plumage-tray", tray_formula), ("plumage-desktop", desktop_formula)):
+    file = ROOT / f"Formula/{package}.rb"
+    if any(name.startswith(f"{package}-") for name in sums):
+        file.write_text(formula())
+    else:
+        file.unlink(missing_ok=True)
