@@ -382,8 +382,9 @@ def desktop_formula():
       Delete that link when you uninstall this:
         rm ~/.local/share/applications/{APP_ID}.desktop
 
-      It uses your system's own libraries: GTK 3, and glibc 2.35 or newer. If it does
-      not open, install GTK 3 (libgtk-3-0 or gtk3) with your system's package manager.
+      It uses your system's own libraries: GTK 3, EGL and glibc 2.35 or newer. If it
+      does not open, install them with your system's package manager: libgtk-3-0,
+      libegl1 and libgles2 on Debian and Ubuntu, gtk3 and libglvnd elsewhere.
 
       It shows the board of a server on this machine, at 127.0.0.1:7457, and says
       so if it cannot reach one:
