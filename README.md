@@ -66,10 +66,13 @@ Installing starts nothing. `plumage-server` and `plumage` (the roost, which runs
 this machine's plumes) are separate services:
 
 ```sh
-brew services run plumage-server    # start it now
 brew services start plumage-server  # start it now and at every login
+brew services run plumage-server    # start it now only
 brew services stop plumage-server   # stop it, and no longer start it at login
 ```
+
+Start the server, then `plumage`, the same way. After a login, a restart or a crash
+the roost is as you left it: paused stays paused, and otherwise its plumes carry on.
 
 The roost notices a harness that you install or remove, without a restart. A
 service does not see your shell's `PATH`, only Homebrew's programs and the
