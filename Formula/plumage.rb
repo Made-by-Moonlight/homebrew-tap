@@ -2,11 +2,11 @@ class Plumage < Formula
   desc "Command-line client and agent runner for the Plumage swarm orchestrator"
   homepage "https://github.com/Made-by-Moonlight/plumage"
   if OS.mac?
-    url "https://github.com/Made-by-Moonlight/plumage/releases/download/v0.1.0/plumage-0.1.0-aarch64-apple-darwin.tar.gz"
-    sha256 "be69e77e6172088ebb583bb3d61b3d87c69b84cb17346aa685553444f0cc7f9a"
+    url "https://github.com/Made-by-Moonlight/plumage/releases/download/v0.2.0/plumage-0.2.0-aarch64-apple-darwin.tar.gz"
+    sha256 "654048437e896a99afb5b8b10a618b2bb7ada8e2a3baf4eab1e8d108aafc2059"
   else
-    url "https://github.com/Made-by-Moonlight/plumage/releases/download/v0.1.0/plumage-0.1.0-x86_64-unknown-linux-gnu.tar.gz"
-    sha256 "625e4baa2a9cef955abe7c341b31bafd30d1d4c80cbd1fe98a4b0d2812d3f36a"
+    url "https://github.com/Made-by-Moonlight/plumage/releases/download/v0.2.0/plumage-0.2.0-x86_64-unknown-linux-gnu.tar.gz"
+    sha256 "e7e959460ec71c7d74c8025aab3b53dddb71491f29eb990b9de04ff7bc6f48b4"
   end
   license "MIT"
 
@@ -29,17 +29,35 @@ class Plumage < Formula
       The roost runs this machine's plumes, and needs a Plumage server:
         brew install made-by-moonlight/tap/plumage-server
 
-      A service does not see your shell's PATH. In a terminal where your
-      harnesses and build tools work, write it down for the roost. Do this
-      again, and restart the roost, when it changes:
+      Plumes need an agent harness. Install at least one, at any time; the roost
+      finds it without a restart. Then log in to it, once on each machine:
+        claude:
+          brew install made-by-moonlight/tap/plumage-claude
+          #{HOMEBREW_PREFIX}/opt/plumage-claude/libexec/login
+        codex:
+          brew install made-by-moonlight/tap/plumage-codex
+          #{HOMEBREW_PREFIX}/opt/plumage-codex/libexec/login
+        opencode:
+          brew install opencode
+          opencode auth login
+        antigravity:
+          brew install --cask antigravity-cli
+          agy login
+      Add --device-auth for codex, or --no-browser for antigravity,
+      to log in where there is no browser.
+
+      A service does not see your shell's PATH, only Homebrew's programs and the
+      system's. If your build tools, or harnesses you installed in another way,
+      are elsewhere, write your PATH down for the roost in a terminal where they
+      work. Do this again, and restart the roost, when it changes:
         mkdir -p #{settings}
         printf 'PATH=%s\\n' "$PATH" > #{settings}/plumage.env#{agent}
         chmod 600 #{settings}/plumage.env
       If you set PLUMAGE_SERVER, PLUMAGE_HOME or XDG_DATA_HOME, add them too.
       The log, #{var}/log/plumage-roost.log, says which harnesses it found.
 
-      brew services run plumage      starts the roost now
-      brew services start plumage    starts it now and at every login
+      brew services start plumage    starts the roost now and at every login
+      brew services run plumage      starts it now only
       brew services stop plumage     stops it and every agent it started
 
       Upgrade the server first, and stop it and run or start it again. Then do
@@ -50,7 +68,7 @@ class Plumage < Formula
   end
 
   service do
-    run [opt_bin/"plumage-roost", "--relay", opt_bin/"plumage-relay"]
+    run [opt_bin/"plumage-roost", "--relay", opt_bin/"plumage-relay", "--packages", HOMEBREW_PREFIX/"opt"]
     keep_alive successful_exit: false
     restart_delay 5
     stop_timeout 60

@@ -2,11 +2,11 @@ class PlumageServer < Formula
   desc "Board server for the Plumage swarm orchestrator"
   homepage "https://github.com/Made-by-Moonlight/plumage"
   if OS.mac?
-    url "https://github.com/Made-by-Moonlight/plumage/releases/download/v0.1.0/plumage-0.1.0-aarch64-apple-darwin.tar.gz"
-    sha256 "be69e77e6172088ebb583bb3d61b3d87c69b84cb17346aa685553444f0cc7f9a"
+    url "https://github.com/Made-by-Moonlight/plumage/releases/download/v0.2.0/plumage-0.2.0-aarch64-apple-darwin.tar.gz"
+    sha256 "654048437e896a99afb5b8b10a618b2bb7ada8e2a3baf4eab1e8d108aafc2059"
   else
-    url "https://github.com/Made-by-Moonlight/plumage/releases/download/v0.1.0/plumage-0.1.0-x86_64-unknown-linux-gnu.tar.gz"
-    sha256 "625e4baa2a9cef955abe7c341b31bafd30d1d4c80cbd1fe98a4b0d2812d3f36a"
+    url "https://github.com/Made-by-Moonlight/plumage/releases/download/v0.2.0/plumage-0.2.0-x86_64-unknown-linux-gnu.tar.gz"
+    sha256 "e7e959460ec71c7d74c8025aab3b53dddb71491f29eb990b9de04ff7bc6f48b4"
   end
   license "MIT"
 
@@ -29,8 +29,8 @@ class PlumageServer < Formula
       The server listens on 127.0.0.1:7457, for this machine only. It trusts
       every program that can reach it.
 
-      brew services run plumage-server      starts it now
       brew services start plumage-server    starts it now and at every login
+      brew services run plumage-server      starts it now only
       brew services stop plumage-server     stops it
 
       After an upgrade, stop it and run or start it again, before you do the
