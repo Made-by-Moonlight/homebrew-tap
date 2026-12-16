@@ -46,7 +46,8 @@ A service does not see your shell's `PATH`, so the roost cannot find harnesses
 until you write it down; `brew info plumage` shows the commands.
 
 To upgrade, run `brew upgrade plumage plumage-server`, then stop each service
-and run or start it again. (`brew services restart` also works, but on Linux it
+and run or start it again: the server first, then the roost, because an older
+server may not understand a newer roost. (`brew services restart` also works, but on Linux it
 makes a service that you only ran start at every login.)
 
 To uninstall, stop both services, then run

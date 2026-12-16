@@ -89,7 +89,8 @@ PLUMAGE = f'''class Plumage < Formula
       brew services start plumage    starts it now and at every login
       brew services stop plumage     stops it and every agent it started
 
-      After an upgrade, stop it and run or start it again; plumes carry on.
+      Upgrade the server first, and stop it and run or start it again. Then do
+      the same with the roost; its plumes carry on.
       Stop it before you uninstall. Your plumes and their work stay in
         ~/.local/share/plumage
     EOS
@@ -149,8 +150,9 @@ SERVER = f'''class PlumageServer < Formula
       brew services start plumage-server    starts it now and at every login
       brew services stop plumage-server     stops it
 
-      After an upgrade, stop it and run or start it again. Stop it before you
-      uninstall. The board stays in this folder; copy all of it as a backup:
+      After an upgrade, stop it and run or start it again, before you do the
+      same with any roost that uses it. Stop it before you uninstall.
+      The board stays in this folder; copy all of it as a backup:
         #{{var}}/plumage-server
     EOS
   end
