@@ -39,7 +39,7 @@ brew install made-by-moonlight/tap/plumage         # command line and roost
 brew install made-by-moonlight/tap/plumage-server  # the board's server
 brew install --cask made-by-moonlight/tap/plumage-app  # macOS desktop app
 brew install made-by-moonlight/tap/plumage-desktop  # Linux desktop app
-brew install made-by-moonlight/tap/plumage-tray    # plumes in the desktop's top bar
+brew install made-by-moonlight/tap/plumage-tray    # plumes in the top bar, Linux only for now
 ```
 
 The Linux app uses your system's GTK 3 and needs glibc 2.35 or newer. Most desktops

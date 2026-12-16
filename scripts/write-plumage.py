@@ -37,23 +37,19 @@ def sha(name):
     return sums[name]
 
 
-def archive(package, target):
-    file = f"{package}-{args.version}-{target}.tar.gz"
+def archive(target):
+    file = f"plumage-{args.version}-{target}.tar.gz"
     folder = args.url.replace("#{version}", args.version)
     return f'''url "{folder}/{file}"
     sha256 "{sha(file)}"'''
 
 
-def downloads(package):
-    return f'''  if OS.mac?
-    {archive(package, "aarch64-apple-darwin")}
+DOWNLOADS = f'''  if OS.mac?
+    {archive("aarch64-apple-darwin")}
   else
-    {archive(package, "x86_64-unknown-linux-gnu")}
+    {archive("x86_64-unknown-linux-gnu")}
   end
 '''
-
-
-DOWNLOADS = downloads("plumage")
 
 PLATFORMS = '''  on_macos do
     depends_on arch: :arm64
@@ -287,26 +283,40 @@ end
 '''
 
 
+def linux_archive(package):
+    folder = args.url.replace("#{version}", args.version)
+    file = f"{package}-{args.version}-x86_64-unknown-linux-gnu.tar.gz"
+    return f'''  url "{folder}/{file}"
+  sha256 "{sha(file)}"
+'''
+
+
+LINUX_ONLY = '''  depends_on arch: :x86_64
+  depends_on :linux
+'''
+
+
 def tray_formula():
     return f'''class PlumageTray < Formula
   desc "Shows this machine's Plumage plumes in the desktop's top bar"
   homepage "{HOMEPAGE}"
-{downloads("plumage-tray")}  license "MIT"
+{linux_archive("plumage-tray")}  license "MIT"
 
-{PLATFORMS}
+{LINUX_ONLY}
   def install
     bin.install "plumage-tray"
   end
 
   def caveats
     settings = "#{{ENV.fetch("HOMEBREW_USER_CONFIG_HOME", "~/.homebrew")}}/services"
-    desktops = "\\n\\n  GNOME shows such icons only with its AppIndicator extension." if OS.linux?
     <<~EOS
       brew services start plumage-tray    shows Plumage now and at every login
       brew services stop plumage-tray     takes it away, also at the next login
 
       "Quit this icon" in its menu takes it away until the next login. It changes
-      nothing else: the plumes, the roost and the server stay as they are.#{{desktops}}
+      nothing else: the plumes, the roost and the server stay as they are.
+
+      GNOME shows such icons only with its AppIndicator extension.
 
       If you set PLUMAGE_SERVER, PLUMAGE_HOME or XDG_DATA_HOME for the roost,
       add the same lines to #{{settings}}/plumage-tray.env
@@ -348,18 +358,12 @@ APP_ID = "com.madebymoonlight.plumage"
 
 
 def desktop_formula():
-    folder = args.url.replace("#{version}", args.version)
-    file = f"plumage-desktop-{args.version}-x86_64-unknown-linux-gnu.tar.gz"
     return f'''class PlumageDesktop < Formula
   desc "Desktop board for the Plumage swarm orchestrator, for Linux"
   homepage "{HOMEPAGE}"
-  url "{folder}/{file}"
-  sha256 "{sha(file)}"
-  license "MIT"
+{linux_archive("plumage-desktop")}  license "MIT"
 
-  depends_on arch: :x86_64
-  depends_on :linux
-
+{LINUX_ONLY}
   def install
     libexec.install "plumage-desktop", "data", "lib"
     bin.install_symlink libexec/"plumage-desktop"
