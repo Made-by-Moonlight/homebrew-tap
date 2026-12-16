@@ -121,8 +121,8 @@ PLUMAGE = f'''class Plumage < Formula
       If you set PLUMAGE_SERVER, PLUMAGE_HOME or XDG_DATA_HOME, add them too.
       The log, #{{var}}/log/plumage-roost.log, says which harnesses it found.
 
-      brew services run plumage      starts the roost now
-      brew services start plumage    starts it now and at every login
+      brew services start plumage    starts the roost now and at every login
+      brew services run plumage      starts it now only
       brew services stop plumage     stops it and every agent it started
 
       Upgrade the server first, and stop it and run or start it again. Then do
@@ -236,8 +236,8 @@ SERVER = f'''class PlumageServer < Formula
       The server listens on 127.0.0.1:7457, for this machine only. It trusts
       every program that can reach it.
 
-      brew services run plumage-server      starts it now
       brew services start plumage-server    starts it now and at every login
+      brew services run plumage-server      starts it now only
       brew services stop plumage-server     stops it
 
       After an upgrade, stop it and run or start it again, before you do the
@@ -300,7 +300,7 @@ CASK = f'''cask "plumage-app" do
   caveats <<~EOS
     Plumage shows the board of a server on this Mac, at 127.0.0.1:7457:
       brew install {args.tap}/plumage-server
-      brew services run plumage-server
+      brew services start plumage-server
 
     It is signed, but not by an Apple developer account, so macOS blocks the
     first start. Allow it in System Settings > Privacy & Security.
