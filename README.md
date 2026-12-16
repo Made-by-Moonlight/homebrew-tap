@@ -1,5 +1,12 @@
 # Made by Moonlight Homebrew tap
 
+Homebrew loads nothing from a tap other than its own until you trust it. Do this
+once per machine, before you install anything below:
+
+```sh
+brew trust made-by-moonlight/tap
+```
+
 ## Ninox
 
 Install the development version from the Ninox `main` branch:
@@ -47,7 +54,7 @@ On a machine without a browser, the Claude login shows an address to open anywhe
 and asks for the code you get there. Add `--device-auth` to the Codex login, after
 allowing device codes in ChatGPT's security settings, or `--no-browser` to `agy login`.
 
-`plumage-claude` and `plumage-codex` come with Plumage releases after 0.1.0. They
+`plumage-claude` and `plumage-codex` come with Plumage 0.2.0 and later. They
 hold the versions that Plumage was tested with: about 170 MB to download and
 400 MB on disk each, fetched from npm by your machine, because Plumage does not
 redistribute them. Only Plumage uses them. They add no `claude`, `codex` or
