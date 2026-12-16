@@ -59,6 +59,35 @@ PLATFORMS = '''  on_macos do
   end
 '''
 
+NODE = "node@24"
+
+
+class Harness:
+    def __init__(self, name, title, command, licence, login_without_browser):
+        self.name, self.title, self.command = name, title, command
+        self.licence, self.login_without_browser = licence, login_without_browser
+        self.package = f"plumage-{name}"
+        found = [file for file in sums if re.fullmatch(rf"{self.package}-\d+(\.\d+)*(-\d+)?\.tar\.gz", file)]
+        if len(found) != 1:
+            raise SystemExit(f"expected one {self.package} archive, found {found}")
+        self.archive = found[0]
+
+
+HARNESSES = [
+    Harness("claude", "Claude", "claude-agent-acp", ":cannot_represent",
+            "It shows an address to open anywhere, and asks for the code you get there."),
+    Harness("codex", "Codex", "codex-acp", '"Apache-2.0"',
+            "Without a browser on this machine, add --device-auth to that command."),
+]
+INSTALLS = [(harness.name, f"{args.tap}/{harness.package}") for harness in HARNESSES]
+INSTALLS += [("opencode", "opencode"), ("antigravity", "--cask antigravity-cli")]
+LOGINS = {harness.name: f"#{{HOMEBREW_PREFIX}}/opt/{harness.package}/libexec/login" for harness in HARNESSES}
+LOGINS |= {"opencode": "opencode auth login", "antigravity": "agy login"}
+TABLE = "\n".join(f"""        {name}:
+          brew install {package}
+          {LOGINS[name]}""" for name, package in INSTALLS)
+NO_BROWSER = "--device-auth for codex, or --no-browser for antigravity,"
+
 PLUMAGE = f'''class Plumage < Formula
   desc "Command-line client and agent runner for the Plumage swarm orchestrator"
   homepage "{HOMEPAGE}"
@@ -76,9 +105,16 @@ PLUMAGE = f'''class Plumage < Formula
       The roost runs this machine's plumes, and needs a Plumage server:
         brew install {args.tap}/plumage-server
 
-      A service does not see your shell's PATH. In a terminal where your
-      harnesses and build tools work, write it down for the roost. Do this
-      again, and restart the roost, when it changes:
+      Plumes need an agent harness. Install at least one, at any time; the roost
+      finds it without a restart. Then log in to it, once on each machine:
+{TABLE}
+      Add {NO_BROWSER}
+      to log in where there is no browser.
+
+      A service does not see your shell's PATH, only Homebrew's programs and the
+      system's. If your build tools, or harnesses you installed in another way,
+      are elsewhere, write your PATH down for the roost in a terminal where they
+      work. Do this again, and restart the roost, when it changes:
         mkdir -p #{{settings}}
         printf 'PATH=%s\\\\n' "$PATH" > #{{settings}}/plumage.env#{{agent}}
         chmod 600 #{{settings}}/plumage.env
@@ -97,7 +133,7 @@ PLUMAGE = f'''class Plumage < Formula
   end
 
   service do
-    run [opt_bin/"plumage-roost", "--relay", opt_bin/"plumage-relay"]
+    run [opt_bin/"plumage-roost", "--relay", opt_bin/"plumage-relay", "--packages", HOMEBREW_PREFIX/"opt"]
     keep_alive successful_exit: false
     restart_delay 5
     stop_timeout 60
@@ -128,6 +164,59 @@ PLUMAGE = f'''class Plumage < Formula
   end
 end
 '''
+
+
+
+def harness_formula(harness):
+    folder = args.url.replace("#{version}", args.version)
+    return f'''class {"".join(word.capitalize() for word in harness.package.split("-"))} < Formula
+  desc "{harness.title} harness, in the version that Plumage was tested with"
+  homepage "{HOMEPAGE}"
+  url "{folder}/{harness.archive}"
+  sha256 "{sha(harness.archive)}"
+  license {harness.licence}
+
+  depends_on "{NODE}"
+
+{PLATFORMS}
+  allow_network_access! :build
+
+  def install
+    system "npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund", "--cache=#{{buildpath}}/.npm"
+    libexec.install Dir["*"]
+    libexec.install_symlink formula_opt_bin("{NODE}")/"node"
+  end
+
+  def caveats
+    <<~EOS
+      Only Plumage uses this. It does not touch a {harness.title} you installed yourself,
+      but it uses the same login. If there is none on this machine yet, log in:
+        #{{opt_libexec}}/login
+      {harness.login_without_browser}
+
+      A running roost finds it without a restart. Run `plumage pause` before you
+      upgrade or uninstall it, and `plumage resume` afterwards.
+    EOS
+  end
+
+  test do
+    ENV["HOME"] = testpath
+    ENV["PATH"] = "/usr/bin:/bin"
+    hello = {{ jsonrpc: "2.0", id: 1, method: "initialize",
+              params: {{ protocolVersion: 1, clientCapabilities: {{}} }} }}
+    IO.popen([opt_libexec/"{harness.command}"], "r+") do |harness|
+      harness.puts JSON.generate(hello)
+      answer = JSON.parse(harness.gets)
+      assert_equal 1, answer.dig("result", "protocolVersion")
+      assert_equal version.to_s[/^[^-]+/], answer.dig("result", "agentInfo", "version")
+      Process.kill "KILL", harness.pid
+    end
+    assert_match "Usage: {harness.name}", shell_output("#{{opt_libexec}}/login --help 2>&1")
+    refute_path_exists HOMEBREW_PREFIX/"bin/{harness.command}"
+  end
+end
+'''
+
 
 SERVER = f'''class PlumageServer < Formula
   desc "Board server for the Plumage swarm orchestrator"
@@ -223,3 +312,5 @@ end
 (ROOT / "Formula/plumage.rb").write_text(PLUMAGE)
 (ROOT / "Formula/plumage-server.rb").write_text(SERVER)
 (ROOT / "Casks/plumage-app.rb").write_text(CASK)
+for harness in HARNESSES:
+    (ROOT / f"Formula/{harness.package}.rb").write_text(harness_formula(harness))

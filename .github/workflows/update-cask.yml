@@ -84,6 +84,10 @@ jobs:
           files=$(mktemp -d)
           gh release download "$tag" --dir "$files"
           (cd "$files" && sha256sum --strict --check SHA256SUMS)
+          if ! grep -q 'plumage-claude-' "$files/SHA256SUMS"; then
+            echo "::notice::$tag is from before the harness packages, so its packages stay as they are"
+            exit 0
+          fi
           python3 scripts/write-plumage.py "${tag#v}" "$files/SHA256SUMS"
       - name: Commit updated formulae and cask
         run: |
