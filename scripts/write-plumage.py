@@ -4,6 +4,7 @@
 Usage: write-plumage.py VERSION SHA256SUMS [--url FOLDER] [--tap TAP]
 
 SHA256SUMS holds one line for each file of the release, as sha256sum writes it.
+Releases up to 0.2.0 have no top bar entry and no Linux app, so neither is written then.
 --url and --tap are for trying out a build that is not published.
 """
 import argparse
@@ -37,10 +38,10 @@ def sha(name):
 
 
 def archive(target):
-    sum_of_archive = sha(f"plumage-{args.version}-{target}.tar.gz")
+    file = f"plumage-{args.version}-{target}.tar.gz"
     folder = args.url.replace("#{version}", args.version)
-    return f'''url "{folder}/plumage-{args.version}-{target}.tar.gz"
-    sha256 "{sum_of_archive}"'''
+    return f'''url "{folder}/{file}"
+    sha256 "{sha(file)}"'''
 
 
 DOWNLOADS = f'''  if OS.mac?
@@ -281,6 +282,128 @@ SERVER = f'''class PlumageServer < Formula
 end
 '''
 
+
+def linux_archive(package):
+    folder = args.url.replace("#{version}", args.version)
+    file = f"{package}-{args.version}-x86_64-unknown-linux-gnu.tar.gz"
+    return f'''  url "{folder}/{file}"
+  sha256 "{sha(file)}"
+'''
+
+
+LINUX_ONLY = '''  depends_on arch: :x86_64
+  depends_on :linux
+'''
+
+
+def tray_formula():
+    return f'''class PlumageTray < Formula
+  desc "Shows this machine's Plumage plumes in the desktop's top bar"
+  homepage "{HOMEPAGE}"
+{linux_archive("plumage-tray")}  license "MIT"
+
+{LINUX_ONLY}
+  def install
+    bin.install "plumage-tray"
+  end
+
+  def caveats
+    settings = "#{{ENV.fetch("HOMEBREW_USER_CONFIG_HOME", "~/.homebrew")}}/services"
+    <<~EOS
+      brew services start plumage-tray    shows Plumage now and at every login
+      brew services stop plumage-tray     takes it away, also at the next login
+
+      "Quit this icon" in its menu takes it away until the next login. It changes
+      nothing else: the plumes, the roost and the server stay as they are.
+
+      GNOME shows such icons only with its AppIndicator extension.
+
+      If you set PLUMAGE_SERVER, PLUMAGE_HOME or XDG_DATA_HOME for the roost,
+      add the same lines to #{{settings}}/plumage-tray.env
+      The log is #{{var}}/log/plumage-tray.log
+    EOS
+  end
+
+  service do
+    run [opt_bin/"plumage-tray"]
+    keep_alive successful_exit: false
+    process_type :interactive
+    restart_delay 5
+    environment_variables PATH: std_service_path_env
+    log_path var/"log/plumage-tray.log"
+    error_log_path var/"log/plumage-tray.log"
+  end
+
+  test do
+    assert_equal "plumage-tray #{{version}}", shell_output("#{{bin}}/plumage-tray --version").strip
+    ENV["PLUMAGE_HOME"] = testpath/"home"
+    ENV["PLUMAGE_SERVER"] = "http://127.0.0.1:#{{free_port}}"
+    ENV["DBUS_SESSION_BUS_ADDRESS"] = "unix:path=#{{testpath}}/no-bus"
+    log = testpath/"tray.log"
+    tray = spawn bin/"plumage-tray", [:out, :err] => log.to_s
+    begin
+      sleep 5
+      assert_nil Process.wait(tray, Process::WNOHANG)
+      assert_match "no roost is running", log.read
+    ensure
+      Process.kill "TERM", tray
+      Process.wait tray
+    end
+  end
+end
+'''
+
+
+APP_ID = "com.madebymoonlight.plumage"
+
+
+def desktop_formula():
+    return f'''class PlumageDesktop < Formula
+  desc "Desktop board for the Plumage swarm orchestrator, for Linux"
+  homepage "{HOMEPAGE}"
+{linux_archive("plumage-desktop")}  license "MIT"
+
+{LINUX_ONLY}
+  def install
+    libexec.install "plumage-desktop", "data", "lib"
+    bin.install_symlink libexec/"plumage-desktop"
+    inreplace "share/applications/{APP_ID}.desktop" do |s|
+      s.gsub!(/^Exec=.*$/, "Exec=#{{opt_bin}}/plumage-desktop")
+      s.gsub!(/^Icon=.*$/, "Icon=#{{opt_share}}/icons/hicolor/256x256/apps/{APP_ID}.png")
+    end
+    share.install Dir["share/*"]
+  end
+
+  def caveats
+    <<~EOS
+      Most desktops do not search Homebrew for applications. Put Plumage in your
+      launcher with this command, once; upgrades keep it working:
+        install -d ~/.local/share/applications && ln -sf #{{opt_share}}/applications/{APP_ID}.desktop ~/.local/share/applications/
+      Delete that link when you uninstall this:
+        rm ~/.local/share/applications/{APP_ID}.desktop
+
+      It uses your system's own libraries: GTK 3, EGL and glibc 2.35 or newer. If it
+      does not open, install them with your system's package manager: libgtk-3-0,
+      libegl1 and libgles2 on Debian and Ubuntu, gtk3 and libglvnd elsewhere.
+
+      It shows the board of a server on this machine, at 127.0.0.1:7457, and says
+      so if it cannot reach one:
+        brew install {args.tap}/plumage-server
+        brew services start plumage-server
+    EOS
+  end
+
+  test do
+    assert_path_exists libexec/"data/icudtl.dat"
+    entry = (share/"applications/{APP_ID}.desktop").read
+    assert_path_exists entry[/^Exec=(.*)$/, 1]
+    assert_path_exists entry[/^Icon=(.*)$/, 1]
+    refute_match "not found", shell_output("ldd #{{libexec}}/plumage-desktop")
+  end
+end
+'''
+
+
 CASK = f'''cask "plumage-app" do
   version "{args.version}"
   sha256 "{sha("Plumage.app.zip")}"
@@ -315,3 +438,9 @@ end
 (ROOT / "Casks/plumage-app.rb").write_text(CASK)
 for harness in HARNESSES:
     (ROOT / f"Formula/{harness.package}.rb").write_text(harness_formula(harness))
+for package, formula in (("plumage-tray", tray_formula), ("plumage-desktop", desktop_formula)):
+    file = ROOT / f"Formula/{package}.rb"
+    if any(name.startswith(f"{package}-") for name in sums):
+        file.write_text(formula())
+    else:
+        file.unlink(missing_ok=True)
