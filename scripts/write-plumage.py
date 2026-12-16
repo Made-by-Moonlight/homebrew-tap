@@ -4,6 +4,7 @@
 Usage: write-plumage.py VERSION SHA256SUMS [--url FOLDER] [--tap TAP]
 
 SHA256SUMS holds one line for each file of the release, as sha256sum writes it.
+Releases up to 0.2.0 have no top bar entry, so nothing is written for it then.
 --url and --tap are for trying out a build that is not published.
 """
 import argparse
@@ -36,19 +37,23 @@ def sha(name):
     return sums[name]
 
 
-def archive(target):
-    sum_of_archive = sha(f"plumage-{args.version}-{target}.tar.gz")
+def archive(package, target):
+    file = f"{package}-{args.version}-{target}.tar.gz"
     folder = args.url.replace("#{version}", args.version)
-    return f'''url "{folder}/plumage-{args.version}-{target}.tar.gz"
-    sha256 "{sum_of_archive}"'''
+    return f'''url "{folder}/{file}"
+    sha256 "{sha(file)}"'''
 
 
-DOWNLOADS = f'''  if OS.mac?
-    {archive("aarch64-apple-darwin")}
+def downloads(package):
+    return f'''  if OS.mac?
+    {archive(package, "aarch64-apple-darwin")}
   else
-    {archive("x86_64-unknown-linux-gnu")}
+    {archive(package, "x86_64-unknown-linux-gnu")}
   end
 '''
+
+
+DOWNLOADS = downloads("plumage")
 
 PLATFORMS = '''  on_macos do
     depends_on arch: :arm64
@@ -281,6 +286,64 @@ SERVER = f'''class PlumageServer < Formula
 end
 '''
 
+
+def tray_formula():
+    return f'''class PlumageTray < Formula
+  desc "Shows this machine's Plumage plumes in the desktop's top bar"
+  homepage "{HOMEPAGE}"
+{downloads("plumage-tray")}  license "MIT"
+
+{PLATFORMS}
+  def install
+    bin.install "plumage-tray"
+  end
+
+  def caveats
+    settings = "#{{ENV.fetch("HOMEBREW_USER_CONFIG_HOME", "~/.homebrew")}}/services"
+    desktops = "\\n\\n  GNOME shows such icons only with its AppIndicator extension." if OS.linux?
+    <<~EOS
+      brew services start plumage-tray    shows Plumage now and at every login
+      brew services stop plumage-tray     takes it away, also at the next login
+
+      "Quit this icon" in its menu takes it away until the next login. It changes
+      nothing else: the plumes, the roost and the server stay as they are.#{{desktops}}
+
+      If you set PLUMAGE_SERVER, PLUMAGE_HOME or XDG_DATA_HOME for the roost,
+      add the same lines to #{{settings}}/plumage-tray.env
+      The log is #{{var}}/log/plumage-tray.log
+    EOS
+  end
+
+  service do
+    run [opt_bin/"plumage-tray"]
+    keep_alive successful_exit: false
+    process_type :interactive
+    restart_delay 5
+    environment_variables PATH: std_service_path_env
+    log_path var/"log/plumage-tray.log"
+    error_log_path var/"log/plumage-tray.log"
+  end
+
+  test do
+    assert_equal "plumage-tray #{{version}}", shell_output("#{{bin}}/plumage-tray --version").strip
+    ENV["PLUMAGE_HOME"] = testpath/"home"
+    ENV["PLUMAGE_SERVER"] = "http://127.0.0.1:#{{free_port}}"
+    ENV["DBUS_SESSION_BUS_ADDRESS"] = "unix:path=#{{testpath}}/no-bus"
+    log = testpath/"tray.log"
+    tray = spawn bin/"plumage-tray", [:out, :err] => log.to_s
+    begin
+      sleep 5
+      assert_nil Process.wait(tray, Process::WNOHANG)
+      assert_match "no roost is running", log.read
+    ensure
+      Process.kill "TERM", tray
+      Process.wait tray
+    end
+  end
+end
+'''
+
+
 CASK = f'''cask "plumage-app" do
   version "{args.version}"
   sha256 "{sha("Plumage.app.zip")}"
@@ -315,3 +378,8 @@ end
 (ROOT / "Casks/plumage-app.rb").write_text(CASK)
 for harness in HARNESSES:
     (ROOT / f"Formula/{harness.package}.rb").write_text(harness_formula(harness))
+tray = ROOT / "Formula/plumage-tray.rb"
+if any(file.startswith("plumage-tray-") for file in sums):
+    tray.write_text(tray_formula())
+else:
+    tray.unlink(missing_ok=True)

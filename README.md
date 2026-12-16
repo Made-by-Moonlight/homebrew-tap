@@ -38,7 +38,13 @@ macOS (Apple silicon), from its first release on:
 brew install made-by-moonlight/tap/plumage         # command line and roost
 brew install made-by-moonlight/tap/plumage-server  # the board's server
 brew install --cask made-by-moonlight/tap/plumage-app  # macOS desktop app
+brew install made-by-moonlight/tap/plumage-tray    # plumes in the desktop's top bar
 ```
+
+`plumage-tray` comes with Plumage releases after 0.2.0. To have it in the bar now
+and at every login, run `brew services start plumage-tray`. Quitting it from its menu
+takes away the icon until the next login and leaves plumes paused or running, as
+they are.
 
 Plumes need an agent harness. Choose the ones a machine needs; each is its own
 package, can be added or removed at any time, and needs one login per machine:
@@ -87,8 +93,8 @@ makes a service that you only ran start at every login.)
 Before you upgrade or remove a harness, run `plumage pause`, and `plumage resume`
 afterwards. Without that, a session that is running may break off and start again.
 
-To uninstall, stop both services, then run
-`brew uninstall plumage plumage-server plumage-app plumage-claude plumage-codex`,
+To uninstall, stop every service, then run
+`brew uninstall plumage plumage-server plumage-tray plumage-app plumage-claude plumage-codex`,
 leaving out what you do not have, and `brew autoremove` for the Node they used. The board stays in
 `$(brew --prefix)/var/plumage-server`, and plumes and their work stay in
 `~/.local/share/plumage`. Delete those folders if you no longer want them.
