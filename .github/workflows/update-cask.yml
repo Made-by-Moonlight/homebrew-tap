@@ -1,4 +1,4 @@
-name: Update Ninox release packages
+name: Update release packages
 
 on:
   workflow_dispatch:
@@ -56,5 +56,42 @@ jobs:
             git config user.name 'github-actions[bot]'
             git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
             git commit -m 'Update Ninox macOS app cask'
+            git push
+          fi
+
+  plumage:
+    # Runs after Ninox, whether or not that worked, so that the two never push at once.
+    needs: update
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          # The branch as Ninox's job left it, not the commit that started this run.
+          ref: ${{ github.ref }}
+      - name: Download the latest Plumage release and write its packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: Made-by-Moonlight/plumage
+        run: |
+          set -euo pipefail
+          tag=$(gh release list --exclude-drafts --exclude-pre-releases --limit 100 --json tagName,isLatest --jq '.[] | select(.isLatest) | .tagName')
+          if [[ -z "$tag" ]]; then
+            echo "::notice::Plumage has no published release yet"
+            exit 0
+          fi
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          files=$(mktemp -d)
+          gh release download "$tag" --dir "$files"
+          (cd "$files" && sha256sum --strict --check SHA256SUMS)
+          python3 scripts/write-plumage.py "${tag#v}" "$files/SHA256SUMS"
+      - name: Commit updated formulae and cask
+        run: |
+          set -euo pipefail
+          git add --all Casks Formula
+          if ! git diff --cached --quiet; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m 'Update Plumage packages'
             git push
           fi
