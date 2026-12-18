@@ -1,8 +1,8 @@
 class PlumageDesktop < Formula
   desc "Desktop board for the Plumage swarm orchestrator, for Linux"
   homepage "https://github.com/Made-by-Moonlight/plumage"
-  url "https://github.com/Made-by-Moonlight/plumage/releases/download/v0.3.0/plumage-desktop-0.3.0-x86_64-unknown-linux-gnu.tar.gz"
-  sha256 "731633db5fcfcab9a42fa6b1019ec5a942d0d476e12b965695cf0d8853ab19d7"
+  url "https://github.com/Made-by-Moonlight/plumage/releases/download/v0.4.0/plumage-desktop-0.4.0-x86_64-unknown-linux-gnu.tar.gz"
+  sha256 "52f07f5b62b0c29bc1b44f306553a0da91e8bba0a749fac471c6c7a318095125"
   license "MIT"
 
   depends_on arch: :x86_64
@@ -10,7 +10,12 @@ class PlumageDesktop < Formula
 
   def install
     libexec.install "plumage-desktop", "data", "lib"
-    bin.install_symlink libexec/"plumage-desktop"
+    packages = { "server" => "plumage-server", "roost" => "plumage", "icon" => "plumage-tray" }
+    services = packages.map do |program, package|
+      unit = "#{service_name.sub(name, package)}.service"
+      "#{program}=#{HOMEBREW_PREFIX}/opt/#{package}/libexec/services/#{unit}"
+    end.join(":")
+    (bin/"plumage-desktop").write_env_script libexec/"plumage-desktop", PLUMAGE_SERVICES: services
     inreplace "share/applications/com.madebymoonlight.plumage.desktop" do |s|
       s.gsub!(/^Exec=.*$/, "Exec=#{opt_bin}/plumage-desktop")
       s.gsub!(/^Icon=.*$/, "Icon=#{opt_share}/icons/hicolor/256x256/apps/com.madebymoonlight.plumage.png")
@@ -22,9 +27,9 @@ class PlumageDesktop < Formula
     <<~EOS
       Most desktops do not search Homebrew for applications. Put Plumage in your
       launcher with this command, once; upgrades keep it working:
-        install -d ~/.local/share/applications && ln -sf #{opt_share}/applications/com.madebymoonlight.plumage.desktop ~/.local/share/applications/
-      Delete that link when you uninstall this:
-        rm ~/.local/share/applications/com.madebymoonlight.plumage.desktop
+        install -d ~/.local/share/applications && ln -sf #{HOMEBREW_PREFIX}/share/applications/com.madebymoonlight.plumage*.desktop ~/.local/share/applications/
+      Delete the links when you uninstall this and plumage-tray:
+        rm ~/.local/share/applications/com.madebymoonlight.plumage*.desktop
 
       It uses your system's own libraries: GTK 3, EGL and glibc 2.35 or newer. If it
       does not open, install them with your system's package manager: libgtk-3-0,

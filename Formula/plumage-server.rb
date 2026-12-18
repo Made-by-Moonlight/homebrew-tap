@@ -2,11 +2,11 @@ class PlumageServer < Formula
   desc "Board server for the Plumage swarm orchestrator"
   homepage "https://github.com/Made-by-Moonlight/plumage"
   if OS.mac?
-    url "https://github.com/Made-by-Moonlight/plumage/releases/download/v0.3.0/plumage-0.3.0-aarch64-apple-darwin.tar.gz"
-    sha256 "5723b54f45d6e1d05df02fa78a41980974e31b7c29cec0567d907b80ce26e19c"
+    url "https://github.com/Made-by-Moonlight/plumage/releases/download/v0.4.0/plumage-0.4.0-aarch64-apple-darwin.tar.gz"
+    sha256 "9127307b01253d0f6074b79501c94e856764bec8010159ca4cc9887591b376f0"
   else
-    url "https://github.com/Made-by-Moonlight/plumage/releases/download/v0.3.0/plumage-0.3.0-x86_64-unknown-linux-gnu.tar.gz"
-    sha256 "66e6a345c99792191cf8c3b0d29cc12fbdfc018b7c2c7a9b1aefd3dbad9a7015"
+    url "https://github.com/Made-by-Moonlight/plumage/releases/download/v0.4.0/plumage-0.4.0-x86_64-unknown-linux-gnu.tar.gz"
+    sha256 "20d8cc98a32712b43f7e469264e43e11015afc41533f0ab8a48268d7b81ea20b"
   end
   license "MIT"
 
@@ -22,6 +22,13 @@ class PlumageServer < Formula
 
   def install
     bin.install "plumage-server"
+    (var/"plumage-server").mkpath
+    (libexec/"services").mkpath
+    (libexec/"services/#{service_name}.service").write <<~EOS if OS.linux?
+      #{service.to_systemd_unit.chomp}
+      EnvironmentFile=-%h/.homebrew/services/plumage-server.env
+      EnvironmentFile=-%E/homebrew/services/plumage-server.env
+    EOS
   end
 
   def caveats
