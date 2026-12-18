@@ -43,19 +43,26 @@ brew install made-by-moonlight/tap/plumage-tray    # plumes in the top bar, Linu
 ```
 
 The Linux app uses your system's GTK 3 and needs glibc 2.35 or newer. Most desktops
-do not search Homebrew for applications, so put it in your launcher once:
+do not search Homebrew for applications, so put Plumage in your launcher once:
 
 ```sh
-install -d ~/.local/share/applications
-ln -sf "$(brew --prefix)"/opt/plumage-desktop/share/applications/com.madebymoonlight.plumage.desktop ~/.local/share/applications/
+install -d ~/.local/share/applications && ln -sf "$(brew --prefix)"/share/applications/com.madebymoonlight.plumage*.desktop ~/.local/share/applications/
 ```
 
-Upgrades keep that link working. Delete it when you uninstall the app.
+That adds the app and, from releases after 0.3.0, "Start Plumage", for whichever of
+`plumage-desktop` and `plumage-tray` is installed; run it again after you install the
+other. A link you made earlier stays good. Upgrades keep the links working. Delete them
+when you uninstall: `rm ~/.local/share/applications/com.madebymoonlight.plumage*.desktop`.
 
 `plumage-desktop` and `plumage-tray` come with Plumage releases after 0.2.0. To
 have plumes in the bar now and at every login, run `brew services start plumage-tray`.
-Quitting it from its menu takes away the icon until the next login and leaves plumes
-paused or running, as they are.
+
+"Quit Plumage" in its menu stops the roost with every session, this machine's board
+server and the icon. No work is lost, and plumes stay paused or running as they are. What
+starts at login still does at the next one. "Start Plumage" in the launcher starts what
+is installed again, and so does the app, which offers it when the server is stopped.
+A server on another machine, or a roost or server you started by hand, is left alone.
+(Up to 0.3.0, quitting takes away only the icon.)
 
 Plumes need an agent harness. Choose the ones a machine needs; each is its own
 package, can be added or removed at any time, and needs one login per machine:
