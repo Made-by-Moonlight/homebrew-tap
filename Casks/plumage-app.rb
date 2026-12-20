@@ -1,6 +1,6 @@
 cask "plumage-app" do
-  version "0.7.7"
-  sha256 "193ab58318d41839a63d02da380c55de7766bd930601cae17141dd2cfaaf7f46"
+  version "0.7.8"
+  sha256 "08e16b894225021e3e50b471c82a4b710532c6c36ddce8c98a7edb07e5b91d7c"
 
   url "https://github.com/Made-by-Moonlight/plumage/releases/download/v#{version}/Plumage.app.zip"
   name "Plumage"

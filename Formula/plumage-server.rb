@@ -2,11 +2,11 @@ class PlumageServer < Formula
   desc "Board server for the Plumage swarm orchestrator"
   homepage "https://github.com/Made-by-Moonlight/plumage"
   if OS.mac?
-    url "https://github.com/Made-by-Moonlight/plumage/releases/download/v0.7.7/plumage-0.7.7-aarch64-apple-darwin.tar.gz"
-    sha256 "6a34802c0ae14483cee687e7c8baea3fdb8af96788093d4e0d74edb1e020a3f7"
+    url "https://github.com/Made-by-Moonlight/plumage/releases/download/v0.7.8/plumage-0.7.8-aarch64-apple-darwin.tar.gz"
+    sha256 "f364858f12d5f7dab3df1d05e225f08dd80b4d32eae558eeea857c7cfe0f7641"
   else
-    url "https://github.com/Made-by-Moonlight/plumage/releases/download/v0.7.7/plumage-0.7.7-x86_64-unknown-linux-gnu.tar.gz"
-    sha256 "96b5c6677f0f73e393930d76879b2180533eaf9c0516527a4634877aedea249d"
+    url "https://github.com/Made-by-Moonlight/plumage/releases/download/v0.7.8/plumage-0.7.8-x86_64-unknown-linux-gnu.tar.gz"
+    sha256 "3d69e6e257c803cb7293564e3745b7b4892ec31e10e2193a055e6fed4ed16fb2"
   end
   license "MIT"
 
