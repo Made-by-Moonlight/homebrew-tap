@@ -2,11 +2,11 @@ class Plumage < Formula
   desc "Command-line client and agent runner for the Plumage swarm orchestrator"
   homepage "https://github.com/Made-by-Moonlight/plumage"
   if OS.mac?
-    url "https://github.com/Made-by-Moonlight/plumage/releases/download/v0.7.9/plumage-0.7.9-aarch64-apple-darwin.tar.gz"
-    sha256 "d80eae89ebae31de0d8b1b5d9fb0b4e1b87796303a3ae5940ae9cf78158ae218"
+    url "https://github.com/Made-by-Moonlight/plumage/releases/download/v0.7.10/plumage-0.7.10-aarch64-apple-darwin.tar.gz"
+    sha256 "85db431edb5c7667452a25705e75ffe8475e46ca655418a8e3a0bff218fcf829"
   else
-    url "https://github.com/Made-by-Moonlight/plumage/releases/download/v0.7.9/plumage-0.7.9-x86_64-unknown-linux-gnu.tar.gz"
-    sha256 "41fa26cf6cec9489532677600e861fd7d986015a1c015167b2cc37c084a40208"
+    url "https://github.com/Made-by-Moonlight/plumage/releases/download/v0.7.10/plumage-0.7.10-x86_64-unknown-linux-gnu.tar.gz"
+    sha256 "6b899ca1ab2356887e80ea059e648c612c059f0054c76ff62fad20eb66a77c9f"
   end
   license "MIT"
 
