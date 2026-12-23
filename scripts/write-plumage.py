@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Write Plumage's formulae and cask from the checksums of a release.
 
-Usage: write-plumage.py VERSION SHA256SUMS [--url FOLDER] [--tap TAP]
+Usage: write-plumage.py VERSION SHA256SUMS [--macos VERSION SHA256SUMS] [--url FOLDER] [--tap TAP]
 
 SHA256SUMS holds one line for each file of the release, as sha256sum writes it.
 Releases up to 0.2.0 have no top bar entry and no Linux app, so neither is written then.
+Not every release has files for macOS. --macos names the newest one that has, and Macs stay on
+it. Without --macos they get VERSION if it has files for them, and otherwise nothing.
 --url and --tap are for trying out a build that is not published.
 """
 import argparse
@@ -17,38 +19,55 @@ ROOT = Path(__file__).resolve().parent.parent
 parser = argparse.ArgumentParser()
 parser.add_argument("version")
 parser.add_argument("sums", type=Path)
+parser.add_argument("--macos", nargs=2, metavar=("VERSION", "SHA256SUMS"))
 parser.add_argument("--url", default=f"{HOMEPAGE}/releases/download/v#{{version}}")
 parser.add_argument("--tap", default="made-by-moonlight/tap")
 args = parser.parse_args()
 
-if not re.fullmatch(r"\d+\.\d+\.\d+", args.version):
-    raise SystemExit("invalid release version")
-sums = {}
-for line in args.sums.read_text().splitlines():
-    found = re.fullmatch(r"([0-9a-f]{64}) [ *](\S+)", line)
-    if not found:
-        raise SystemExit(f"invalid checksum line: {line!r}")
-    sums[found[2]] = found[1]
+
+def read_sums(version, file):
+    if not re.fullmatch(r"\d+\.\d+\.\d+", version):
+        raise SystemExit("invalid release version")
+    read = {}
+    for line in file.read_text().splitlines():
+        found = re.fullmatch(r"([0-9a-f]{64}) [ *](\S+)", line)
+        if not found:
+            raise SystemExit(f"invalid checksum line: {line!r}")
+        read[found[2]] = found[1]
+    return read
 
 
-def sha(name):
-    if name not in sums:
+sums = read_sums(args.version, args.sums)
+mac_version, mac_sums = args.version, sums
+if args.macos:
+    mac_version = args.macos[0]
+    mac_sums = read_sums(mac_version, Path(args.macos[1]))
+FOR_MACS = bool(args.macos) or f"plumage-{mac_version}-aarch64-apple-darwin.tar.gz" in mac_sums
+
+
+def sha(name, among=sums):
+    if name not in among:
         raise SystemExit(f"no checksum for {name}")
-    return sums[name]
+    return among[name]
 
 
-def archive(target):
-    file = f"plumage-{args.version}-{target}.tar.gz"
-    folder = args.url.replace("#{version}", args.version)
+def archive(target, version, among):
+    file = f"plumage-{version}-{target}.tar.gz"
+    folder = args.url.replace("#{version}", version)
     return f'''url "{folder}/{file}"
-    sha256 "{sha(file)}"'''
+    sha256 "{sha(file, among)}"'''
 
 
-DOWNLOADS = f'''  if OS.mac?
-    {archive("aarch64-apple-darwin")}
-  else
-    {archive("x86_64-unknown-linux-gnu")}
-  end
+def linux_archive(package):
+    folder = args.url.replace("#{version}", args.version)
+    file = f"{package}-{args.version}-x86_64-unknown-linux-gnu.tar.gz"
+    return f'''  url "{folder}/{file}"
+  sha256 "{sha(file)}"
+'''
+
+
+LINUX_ONLY = '''  depends_on arch: :x86_64
+  depends_on :linux
 '''
 
 PLATFORMS = '''  on_macos do
@@ -59,6 +78,18 @@ PLATFORMS = '''  on_macos do
     depends_on arch: :x86_64
   end
 '''
+
+if FOR_MACS:
+    DOWNLOADS = f'''  if OS.mac?
+    {archive("aarch64-apple-darwin", mac_version, mac_sums)}
+  else
+    {archive("x86_64-unknown-linux-gnu", args.version, sums)}
+  end
+'''
+    PROGRAMS_RUN_ON = PLATFORMS
+else:
+    DOWNLOADS = linux_archive("plumage")
+    PROGRAMS_RUN_ON = LINUX_ONLY
 
 NODE = "node@24"
 
@@ -118,7 +149,7 @@ PLUMAGE = f'''class Plumage < Formula
   homepage "{HOMEPAGE}"
 {DOWNLOADS}  license "MIT"
 
-{PLATFORMS}
+{PROGRAMS_RUN_ON}
   def install
     bin.install "plumage", "plumage-roost", "plumage-relay"
 {keep_unit("plumage", " if OS.linux?")}  end
@@ -251,7 +282,7 @@ SERVER = f'''class PlumageServer < Formula
 
   depends_on "{args.tap}/plumage" => :test
 
-{PLATFORMS}
+{PROGRAMS_RUN_ON}
   def install
     bin.install "plumage-server"
     (var/"plumage-server").mkpath
@@ -305,19 +336,6 @@ SERVER = f'''class PlumageServer < Formula
     end
   end
 end
-'''
-
-
-def linux_archive(package):
-    folder = args.url.replace("#{version}", args.version)
-    file = f"{package}-{args.version}-x86_64-unknown-linux-gnu.tar.gz"
-    return f'''  url "{folder}/{file}"
-  sha256 "{sha(file)}"
-'''
-
-
-LINUX_ONLY = '''  depends_on arch: :x86_64
-  depends_on :linux
 '''
 
 
@@ -456,9 +474,10 @@ end
 '''
 
 
-CASK = f'''cask "plumage-app" do
-  version "{args.version}"
-  sha256 "{sha("Plumage.app.zip")}"
+def cask():
+    return f'''cask "plumage-app" do
+  version "{mac_version}"
+  sha256 "{sha("Plumage.app.zip", mac_sums)}"
 
   url "{args.url}/Plumage.app.zip"
   name "Plumage"
@@ -487,7 +506,10 @@ end
 (ROOT / "Casks").mkdir(exist_ok=True)
 (ROOT / "Formula/plumage.rb").write_text(PLUMAGE)
 (ROOT / "Formula/plumage-server.rb").write_text(SERVER)
-(ROOT / "Casks/plumage-app.rb").write_text(CASK)
+if FOR_MACS:
+    (ROOT / "Casks/plumage-app.rb").write_text(cask())
+else:
+    (ROOT / "Casks/plumage-app.rb").unlink(missing_ok=True)
 for harness in HARNESSES:
     (ROOT / f"Formula/{harness.package}.rb").write_text(harness_formula(harness))
 for package, formula in (("plumage-tray", tray_formula), ("plumage-desktop", desktop_formula)):

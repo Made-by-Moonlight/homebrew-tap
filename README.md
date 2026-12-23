@@ -32,7 +32,8 @@ Applications. The bundle is ad-hoc signed and is not notarized.
 ## Plumage
 
 [Plumage](https://github.com/Made-by-Moonlight/plumage) for Linux (x86_64) and
-macOS (Apple silicon), from its first release on:
+macOS (Apple silicon). Not every release is built for macOS, so a Mac may be on an
+older version than Linux:
 
 ```sh
 brew install made-by-moonlight/tap/plumage         # command line and roost
@@ -119,6 +120,7 @@ leaving out what you do not have, and `brew autoremove` for the Node they used. 
 
 `scripts/write-plumage.py` writes these packages; the daily workflow runs it for
 the latest published release after checking its files against its `SHA256SUMS`.
+Macs get the newest release that has files for them.
 A harness package is a manifest and a lockfile with a checksum for everything npm
 fetches. They are kept, tested and versioned in the
 [Plumage repository](https://github.com/Made-by-Moonlight/plumage/tree/main/crates/client/adapters/acp/bundles),
