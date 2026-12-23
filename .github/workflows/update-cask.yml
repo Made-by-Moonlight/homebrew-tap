@@ -88,7 +88,20 @@ jobs:
             echo "::notice::$tag is from before the harness packages, so its packages stay as they are"
             exit 0
           fi
-          python3 scripts/write-plumage.py "${tag#v}" "$files/SHA256SUMS"
+          # Not every release is built for macOS. Macs stay on the newest one that is.
+          mac_files=$(mktemp -d)
+          mac_tag=
+          while read -r candidate; do
+            gh release download "$candidate" --pattern SHA256SUMS --dir "$mac_files" --clobber
+            if grep -q " [ *]plumage-${candidate#v}-aarch64-apple-darwin.tar.gz$" "$mac_files/SHA256SUMS"; then
+              mac_tag=$candidate
+              break
+            fi
+          done < <(gh release list --exclude-drafts --exclude-pre-releases --limit 100 --json tagName --jq '.[].tagName' | sort -rV)
+          [[ -n "$mac_tag" ]] || { echo "::error::no release has files for macOS"; exit 1; }
+          gh release download "$mac_tag" --dir "$mac_files" --clobber
+          (cd "$mac_files" && sha256sum --strict --check SHA256SUMS)
+          python3 scripts/write-plumage.py "${tag#v}" "$files/SHA256SUMS" --macos "${mac_tag#v}" "$mac_files/SHA256SUMS"
       - name: Commit updated formulae and cask
         run: |
           set -euo pipefail
