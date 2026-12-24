@@ -2,6 +2,9 @@ name: Update release packages
 
 on:
   workflow_dispatch:
+  push:
+    # Plumage's release pushes this tag when it has published a version.
+    tags: ['plumage-v*']
   schedule:
     - cron: '37 4 * * *'
 
@@ -14,6 +17,7 @@ concurrency:
 
 jobs:
   update:
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -68,7 +72,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           # The branch as Ninox's job left it, not the commit that started this run.
-          ref: ${{ github.ref }}
+          ref: main
       - name: Download the latest Plumage release and write its packages
         env:
           GH_TOKEN: ${{ github.token }}
