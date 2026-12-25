@@ -1,7 +1,7 @@
 class PlumageClaude < Formula
   desc "Claude harness, in the version that Plumage was tested with"
   homepage "https://github.com/Made-by-Moonlight/plumage"
-  url "https://github.com/Made-by-Moonlight/plumage/releases/download/v0.24.0/plumage-claude-0.118.1.tar.gz"
+  url "https://github.com/Made-by-Moonlight/plumage/releases/download/v0.25.0/plumage-claude-0.118.1.tar.gz"
   sha256 "304c5a1fe9e1aacbd50a917fcb124005702a23fa5f1f94afad2ebf63e30448ec"
   license :cannot_represent
 
