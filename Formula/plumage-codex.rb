@@ -1,7 +1,7 @@
 class PlumageCodex < Formula
   desc "Codex harness, in the version that Plumage was tested with"
   homepage "https://github.com/Made-by-Moonlight/plumage"
-  url "https://github.com/Made-by-Moonlight/plumage/releases/download/v0.35.0/plumage-codex-2.16.1.tar.gz"
+  url "https://github.com/Made-by-Moonlight/plumage/releases/download/v0.36.0/plumage-codex-2.16.1.tar.gz"
   sha256 "cf0a66c0a48f5ba31c7c89fce419329a72de7de4d86f9a1ed6534799b91da7a1"
   license "Apache-2.0"
 
