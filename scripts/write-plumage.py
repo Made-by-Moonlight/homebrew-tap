@@ -149,6 +149,8 @@ PLUMAGE = f'''class Plumage < Formula
   homepage "{HOMEPAGE}"
 {DOWNLOADS}  license "MIT"
 
+  depends_on "git-lfs"
+
 {PROGRAMS_RUN_ON}
   def install
     bin.install "plumage", "plumage-roost", "plumage-relay"
