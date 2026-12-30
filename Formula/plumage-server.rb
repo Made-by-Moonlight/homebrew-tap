@@ -5,8 +5,8 @@ class PlumageServer < Formula
     url "https://github.com/Made-by-Moonlight/plumage/releases/download/v0.7.12/plumage-0.7.12-aarch64-apple-darwin.tar.gz"
     sha256 "3328c628a603836ec04d2dda35b01b750e565ef88339aacb6ed6c8d4555bd064"
   else
-    url "https://github.com/Made-by-Moonlight/plumage/releases/download/v0.85.0/plumage-0.85.0-x86_64-unknown-linux-gnu.tar.gz"
-    sha256 "6822e45d005fed194e3a3526b8342a54fd2a38b91340e7638f34add90e6a94d6"
+    url "https://github.com/Made-by-Moonlight/plumage/releases/download/v0.86.0/plumage-0.86.0-x86_64-unknown-linux-gnu.tar.gz"
+    sha256 "c6e859cce08d7203910efd747d22417742420c34000e9d08f84893fae2763bf0"
   end
   license "MIT"
 
