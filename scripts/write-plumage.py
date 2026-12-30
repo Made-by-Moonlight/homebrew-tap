@@ -87,9 +87,11 @@ if FOR_MACS:
   end
 '''
     PROGRAMS_RUN_ON = PLATFORMS
+    CLIENT_NEEDS = f'  depends_on "git-lfs"\n\n{PLATFORMS}'
 else:
     DOWNLOADS = linux_archive("plumage")
     PROGRAMS_RUN_ON = LINUX_ONLY
+    CLIENT_NEEDS = LINUX_ONLY.replace("  depends_on :linux\n", '  depends_on "git-lfs"\n  depends_on :linux\n')
 
 NODE = "node@24"
 
@@ -149,9 +151,7 @@ PLUMAGE = f'''class Plumage < Formula
   homepage "{HOMEPAGE}"
 {DOWNLOADS}  license "MIT"
 
-  depends_on "git-lfs"
-
-{PROGRAMS_RUN_ON}
+{CLIENT_NEEDS}
   def install
     bin.install "plumage", "plumage-roost", "plumage-relay"
 {keep_unit("plumage", " if OS.linux?")}  end
