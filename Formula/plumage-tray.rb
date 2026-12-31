@@ -1,8 +1,8 @@
 class PlumageTray < Formula
   desc "Shows this machine's Plumage plumes in the desktop's top bar"
   homepage "https://github.com/Made-by-Moonlight/plumage"
-  url "https://github.com/Made-by-Moonlight/plumage/releases/download/v0.101.3/plumage-tray-0.101.3-x86_64-unknown-linux-gnu.tar.gz"
-  sha256 "b58a91f90c95b6d6524d6d1b4e249db47c19446f66c5baee1318fbfd725113dc"
+  url "https://github.com/Made-by-Moonlight/plumage/releases/download/v0.102.0/plumage-tray-0.102.0-x86_64-unknown-linux-gnu.tar.gz"
+  sha256 "50f83fe63afaf8502c644fc8f320f76bf4468e87551dd8f608e8bfad466cf794"
   license "MIT"
 
   depends_on arch: :x86_64
