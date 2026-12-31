@@ -87,11 +87,12 @@ if FOR_MACS:
   end
 '''
     PROGRAMS_RUN_ON = PLATFORMS
-    CLIENT_NEEDS = f'  depends_on "git-lfs"\n\n{PLATFORMS}'
+    CLIENT_NEEDS = f'  depends_on "git-lfs"\n\n{PLATFORMS}'.replace(
+        "    depends_on arch: :x86_64\n", '    depends_on arch: :x86_64\n    depends_on "bubblewrap"\n')
 else:
     DOWNLOADS = linux_archive("plumage")
     PROGRAMS_RUN_ON = LINUX_ONLY
-    CLIENT_NEEDS = LINUX_ONLY.replace("  depends_on :linux\n", '  depends_on "git-lfs"\n  depends_on :linux\n')
+    CLIENT_NEEDS = LINUX_ONLY.replace("  depends_on :linux\n", '  depends_on "bubblewrap"\n  depends_on "git-lfs"\n  depends_on :linux\n')
 
 NODE = "node@24"
 
