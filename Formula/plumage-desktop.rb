@@ -1,8 +1,8 @@
 class PlumageDesktop < Formula
   desc "Desktop board for the Plumage swarm orchestrator, for Linux"
   homepage "https://github.com/Made-by-Moonlight/plumage"
-  url "https://github.com/Made-by-Moonlight/plumage/releases/download/v0.93.0/plumage-desktop-0.93.0-x86_64-unknown-linux-gnu.tar.gz"
-  sha256 "1936de46410bbc4c7949085327e217a6c6e19b5182ca73f9cc71312e3b94c15a"
+  url "https://github.com/Made-by-Moonlight/plumage/releases/download/v0.94.0/plumage-desktop-0.94.0-x86_64-unknown-linux-gnu.tar.gz"
+  sha256 "5f8dbf4eedd4270b394a1f3e13a6e0d217ac9f8822f7a516b958012873bea405"
   license "MIT"
 
   depends_on arch: :x86_64
